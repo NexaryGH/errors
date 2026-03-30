@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>403 — Forbidden · Xade</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a; --surface: #111; --border: #1e1e1e;
+    --orange: #e8650a; --orange-dim: rgba(232,101,10,0.12); --orange-glow: rgba(232,101,10,0.35);
+    --text: #c8c8c8; --text-dim: #555;
+    --mono: 'Share Tech Mono', monospace; --sans: 'Rajdhani', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--mono); overflow: hidden; }
+  body::before { content: ''; position: fixed; inset: 0; background: repeating-linear-gradient(to bottom, transparent 0px, transparent 2px, rgba(0,0,0,0.18) 2px, rgba(0,0,0,0.18) 4px); pointer-events: none; z-index: 100; }
+  body::after { content: ''; position: fixed; inset: 0; background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.75) 100%); pointer-events: none; z-index: 99; }
+  .grid-bg { position: fixed; inset: 0; background-image: linear-gradient(rgba(232,101,10,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(232,101,10,0.03) 1px, transparent 1px); background-size: 40px 40px; z-index: 0; }
+
+  /* Warning stripes — forbidden feel */
+  .stripes {
+    position: fixed; right: 0; top: 0; bottom: 0;
+    width: min(380px, 40vw);
+    background: repeating-linear-gradient(
+      -45deg,
+      transparent, transparent 20px,
+      rgba(232,101,10,0.03) 20px, rgba(232,101,10,0.03) 40px
+    );
+    border-left: 1px solid rgba(232,101,10,0.08);
+    z-index: 2;
+    opacity: 0;
+    animation: fadeIn 1s ease 0.5s forwards;
+  }
+  .stripes::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(90deg, var(--bg) 0%, transparent 30%);
+  }
+
+  /* Shield SVG centered on right panel */
+  .shield-wrap {
+    position: fixed;
+    right: min(80px, 6vw); top: 50%;
+    transform: translateY(-50%);
+    width: min(260px, 28vw);
+    z-index: 5;
+    opacity: 0;
+    animation: fadeIn 1s ease 0.7s forwards;
+  }
+  .shield-wrap svg { width: 100%; height: auto; }
+
+  @keyframes fadeIn { to { opacity: 1; } }
+
+  .container { position: relative; z-index: 10; height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 0 8vw; max-width: 700px; margin: 0 auto; }
+  .tag { font-size: 0.7rem; color: var(--orange); letter-spacing: 0.25em; text-transform: uppercase; margin-bottom: 2rem; opacity: 0; animation: fadeUp 0.5s ease 0.1s forwards; }
+  .tag::before { content: '[ '; } .tag::after { content: ' ]'; }
+  .code { font-family: var(--sans); font-size: clamp(6rem, 16vw, 13rem); font-weight: 700; line-height: 0.85; color: transparent; -webkit-text-stroke: 2px var(--orange); letter-spacing: -0.04em; position: relative; opacity: 0; animation: fadeUp 0.55s ease 0.2s forwards; }
+  .code::after { content: attr(data-code); position: absolute; left: 4px; top: 4px; color: transparent; -webkit-text-stroke: 2px rgba(232,101,10,0.15); z-index: -1; }
+  .divider { width: 100%; max-width: 520px; height: 1px; background: linear-gradient(90deg, var(--orange) 0%, transparent 100%); margin: 1.8rem 0; opacity: 0; animation: fadeUp 0.55s ease 0.35s forwards; }
+  .title { font-family: var(--sans); font-size: clamp(1.1rem, 3vw, 1.6rem); font-weight: 600; color: #fff; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0; animation: fadeUp 0.55s ease 0.4s forwards; }
+  .desc { font-size: 0.8rem; color: var(--text-dim); line-height: 1.9; margin-top: 1rem; max-width: 480px; opacity: 0; animation: fadeUp 0.55s ease 0.5s forwards; }
+  .desc span { color: var(--orange); }
+
+  .perms {
+    margin-top: 1.6rem;
+    display: flex; flex-direction: column; gap: 0.4rem;
+    max-width: 400px;
+    opacity: 0;
+    animation: fadeUp 0.55s ease 0.55s forwards;
+  }
+  .perm-row { display: flex; align-items: center; gap: 0.8rem; font-size: 0.72rem; }
+  .perm-icon { color: var(--orange); width: 16px; text-align: center; }
+  .perm-label { color: var(--text-dim); }
+  .perm-val { margin-left: auto; padding: 0.1rem 0.5rem; font-size: 0.62rem; letter-spacing: 0.1em; }
+  .perm-val.deny { border: 1px solid rgba(232,101,10,0.4); color: var(--orange); }
+  .perm-val.ok { border: 1px solid #2a2a2a; color: #444; }
+
+  .actions { display: flex; gap: 1rem; margin-top: 2rem; flex-wrap: wrap; opacity: 0; animation: fadeUp 0.55s ease 0.65s forwards; }
+  .btn { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase; text-decoration: none; padding: 0.65rem 1.4rem; border: 1px solid var(--orange); color: var(--orange); background: transparent; cursor: pointer; transition: all 0.2s; clip-path: polygon(6px 0%, 100% 0%, calc(100% - 6px) 100%, 0% 100%); }
+  .btn:hover { background: var(--orange); color: #000; box-shadow: 0 0 18px var(--orange-glow); }
+  .btn.ghost { border-color: var(--border); color: var(--text-dim); }
+  .btn.ghost:hover { border-color: var(--text-dim); color: var(--text); background: transparent; box-shadow: none; }
+  .log { position: fixed; bottom: 2rem; left: 8vw; right: 8vw; font-size: 0.65rem; color: var(--text-dim); display: flex; gap: 2rem; justify-content: space-between; opacity: 0; animation: fadeUp 0.55s ease 0.8s forwards; z-index: 10; }
+  .log-item { display: flex; gap: 0.5rem; }
+  .log-item .key { color: var(--orange); }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+  .cursor { display: inline-block; width: 8px; height: 1em; background: var(--orange); vertical-align: middle; margin-left: 4px; animation: blink 1s step-end infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+<div class="stripes"></div>
+
+<div class="shield-wrap">
+  <svg viewBox="0 0 200 230" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M100 8L16 42V112C16 158 52 198 100 222C148 198 184 158 184 112V42L100 8Z" fill="rgba(232,101,10,0.04)" stroke="rgba(232,101,10,0.25)" stroke-width="1.5"/>
+    <path d="M100 24L30 53V112C30 150 61 185 100 207C139 185 170 150 170 112V53L100 24Z" fill="rgba(232,101,10,0.04)" stroke="rgba(232,101,10,0.12)" stroke-width="1"/>
+    <!-- X mark -->
+    <path d="M75 90L125 140M125 90L75 140" stroke="rgba(232,101,10,0.7)" stroke-width="3" stroke-linecap="round"/>
+    <!-- Corner marks -->
+    <path d="M16 42 L8 34" stroke="rgba(232,101,10,0.2)" stroke-width="1"/>
+    <path d="M184 42 L192 34" stroke="rgba(232,101,10,0.2)" stroke-width="1"/>
+  </svg>
+</div>
+
+<div class="container">
+  <div class="tag">Xade / error protocol</div>
+  <div class="code" data-code="403">403</div>
+  <div class="divider"></div>
+  <div class="title">Forbidden</div>
+  <div class="desc">
+    Tienes credenciales válidas, pero no los permisos necesarios.<br>
+    <span>Código:</span> ERR_PERMISSION_DENIED &nbsp;|&nbsp; <span>Módulo:</span> Xade.ACL<span class="cursor"></span>
+  </div>
+
+  <div class="perms">
+    <div class="perm-row"><span class="perm-icon">⊘</span><span class="perm-label">xade.read</span><span class="perm-val deny">DENEGADO</span></div>
+    <div class="perm-row"><span class="perm-icon">⊘</span><span class="perm-label">xade.write</span><span class="perm-val deny">DENEGADO</span></div>
+    <div class="perm-row"><span class="perm-icon">✓</span><span class="perm-label">xade.public</span><span class="perm-val ok">PERMITIDO</span></div>
+  </div>
+
+  <div class="actions">
+    <a href="javascript:history.back()" class="btn">← Volver</a>
+    <a href="/" class="btn ghost">Inicio</a>
+  </div>
+</div>
+
+<div class="log">
+  <div class="log-item"><span class="key">STATUS</span><span>403</span></div>
+  <div class="log-item"><span class="key">TIME</span><span id="ts"></span></div>
+  <div class="log-item"><span class="key">ACL</span><span>BLOCKED</span></div>
+  <div class="log-item"><span class="key">BUILD</span><span>XADE-2.4.1</span></div>
+</div>
+<script>document.getElementById('ts').textContent = new Date().toISOString().replace('T',' ').slice(0,19);</script>
+</body>
+</html>

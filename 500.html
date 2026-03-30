@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>500 — Server Error · Xade</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a; --border: #1e1e1e;
+    --orange: #e8650a; --orange-dim: rgba(232,101,10,0.12); --orange-glow: rgba(232,101,10,0.35);
+    --text: #c8c8c8; --text-dim: #555;
+    --mono: 'Share Tech Mono', monospace; --sans: 'Rajdhani', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--mono); overflow: hidden; }
+  body::before { content: ''; position: fixed; inset: 0; background: repeating-linear-gradient(to bottom, transparent 0px, transparent 2px, rgba(0,0,0,0.18) 2px, rgba(0,0,0,0.18) 4px); pointer-events: none; z-index: 100; }
+  body::after { content: ''; position: fixed; inset: 0; background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.75) 100%); pointer-events: none; z-index: 99; }
+  .grid-bg { position: fixed; inset: 0; background-image: linear-gradient(rgba(232,101,10,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(232,101,10,0.03) 1px, transparent 1px); background-size: 40px 40px; z-index: 0; }
+
+  /* Heavy glitch for 500 */
+  .glitch-overlay {
+    position: fixed; inset: 0; z-index: 60; pointer-events: none;
+    background: var(--orange);
+    opacity: 0;
+    animation: crash 8s infinite;
+  }
+  @keyframes crash {
+    0%,96%,100% { opacity: 0; }
+    97% { opacity: 0.04; }
+    98% { opacity: 0; }
+    99% { opacity: 0.02; clip-path: inset(40% 0 30% 0); }
+  }
+
+  /* Stack trace terminal */
+  .stack-panel {
+    position: fixed;
+    right: 0; top: 0; bottom: 0;
+    width: min(400px, 38vw);
+    background: rgba(0,0,0,0.6);
+    border-left: 1px solid rgba(232,101,10,0.1);
+    padding: 3rem 1.5rem;
+    overflow: hidden;
+    z-index: 5;
+    opacity: 0;
+    animation: fadeIn 1s ease 0.8s forwards;
+  }
+  .stack-panel::before {
+    content: '// STACK TRACE';
+    display: block;
+    color: var(--orange);
+    font-size: 0.62rem;
+    letter-spacing: 0.2em;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid rgba(232,101,10,0.15);
+    padding-bottom: 0.5rem;
+  }
+  .stack-line { font-size: 0.6rem; color: var(--text-dim); line-height: 1.8; }
+  .stack-line .fn { color: rgba(232,101,10,0.7); }
+  .stack-line .file { color: #3a3a3a; }
+  .stack-line.active { color: var(--orange); }
+
+  /* Animated typing for stack */
+  .stack-line { opacity: 0; animation: typeIn 0.1s ease forwards; }
+  @keyframes typeIn { to { opacity: 1; } }
+
+  @keyframes fadeIn { to { opacity: 1; } }
+
+  .container { position: relative; z-index: 10; height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 0 8vw; max-width: 700px; margin: 0 auto; }
+  .tag { font-size: 0.7rem; color: var(--orange); letter-spacing: 0.25em; text-transform: uppercase; margin-bottom: 2rem; opacity: 0; animation: fadeUp 0.5s ease 0.1s forwards; }
+  .tag::before { content: '[ '; } .tag::after { content: ' ]'; }
+  .code { font-family: var(--sans); font-size: clamp(6rem, 16vw, 13rem); font-weight: 700; line-height: 0.85; color: transparent; -webkit-text-stroke: 2px var(--orange); letter-spacing: -0.04em; position: relative; opacity: 0; animation: fadeUp 0.55s ease 0.2s forwards; }
+  .code::after { content: attr(data-code); position: absolute; left: 4px; top: 4px; color: transparent; -webkit-text-stroke: 2px rgba(232,101,10,0.15); z-index: -1; }
+  .divider { width: 100%; max-width: 520px; height: 1px; background: linear-gradient(90deg, var(--orange) 0%, transparent 100%); margin: 1.8rem 0; opacity: 0; animation: fadeUp 0.55s ease 0.35s forwards; }
+  .title { font-family: var(--sans); font-size: clamp(1.1rem, 3vw, 1.6rem); font-weight: 600; color: #fff; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0; animation: fadeUp 0.55s ease 0.4s forwards; }
+  .desc { font-size: 0.8rem; color: var(--text-dim); line-height: 1.9; margin-top: 1rem; max-width: 480px; opacity: 0; animation: fadeUp 0.55s ease 0.5s forwards; }
+  .desc span { color: var(--orange); }
+
+  /* Error ID box */
+  .err-id {
+    margin-top: 1.6rem;
+    display: flex; align-items: center; gap: 1rem;
+    padding: 0.7rem 1.2rem;
+    border: 1px solid rgba(232,101,10,0.25);
+    background: var(--orange-dim);
+    max-width: 480px;
+    font-size: 0.7rem;
+    opacity: 0;
+    animation: fadeUp 0.55s ease 0.55s forwards;
+    clip-path: polygon(6px 0%, 100% 0%, calc(100% - 6px) 100%, 0% 100%);
+  }
+  .err-id .icon { color: var(--orange); font-size: 1rem; }
+  .err-id .label { color: var(--text-dim); }
+  .err-id .val { color: var(--orange); margin-left: auto; font-size: 0.65rem; letter-spacing: 0.1em; }
+
+  .actions { display: flex; gap: 1rem; margin-top: 2rem; flex-wrap: wrap; opacity: 0; animation: fadeUp 0.55s ease 0.65s forwards; }
+  .btn { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase; text-decoration: none; padding: 0.65rem 1.4rem; border: 1px solid var(--orange); color: var(--orange); background: transparent; cursor: pointer; transition: all 0.2s; clip-path: polygon(6px 0%, 100% 0%, calc(100% - 6px) 100%, 0% 100%); }
+  .btn:hover { background: var(--orange); color: #000; box-shadow: 0 0 18px var(--orange-glow); }
+  .btn.ghost { border-color: var(--border); color: var(--text-dim); }
+  .btn.ghost:hover { border-color: var(--text-dim); color: var(--text); background: transparent; box-shadow: none; }
+  .log { position: fixed; bottom: 2rem; left: 8vw; right: min(420px, 42vw); font-size: 0.65rem; color: var(--text-dim); display: flex; gap: 1.5rem; opacity: 0; animation: fadeUp 0.55s ease 0.8s forwards; z-index: 10; }
+  .log-item { display: flex; gap: 0.5rem; }
+  .log-item .key { color: var(--orange); }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+  .cursor { display: inline-block; width: 8px; height: 1em; background: var(--orange); vertical-align: middle; margin-left: 4px; animation: blink 1s step-end infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+<div class="glitch-overlay"></div>
+
+<div class="stack-panel" id="stack">
+</div>
+
+<div class="container">
+  <div class="tag">Xade / error protocol</div>
+  <div class="code" data-code="500">500</div>
+  <div class="divider"></div>
+  <div class="title">Internal Server Error</div>
+  <div class="desc">
+    Algo salió mal en nuestro servidor. Ya estamos en ello.<br>
+    <span>Código:</span> ERR_INTERNAL &nbsp;|&nbsp; <span>Módulo:</span> Xade.Core<span class="cursor"></span>
+  </div>
+
+  <div class="err-id">
+    <span class="icon">⚠</span>
+    <span class="label">Error ID registrado:</span>
+    <span class="val" id="err-id">GEN_XD-...</span>
+  </div>
+
+  <div class="actions">
+    <a href="javascript:location.reload()" class="btn">↺ Reintentar</a>
+    <a href="/" class="btn ghost">Inicio</a>
+  </div>
+</div>
+
+<div class="log">
+  <div class="log-item"><span class="key">STATUS</span><span>500</span></div>
+  <div class="log-item"><span class="key">TIME</span><span id="ts"></span></div>
+  <div class="log-item"><span class="key">CORE</span><span>CRASH</span></div>
+</div>
+
+<script>
+  document.getElementById('ts').textContent = new Date().toISOString().replace('T',' ').slice(0,19);
+
+  // Random error ID
+  const hex = () => Math.random().toString(16).slice(2,6).toUpperCase();
+  document.getElementById('err-id').textContent = `XD-${hex()}-${hex()}`;
+
+  // Stack trace lines
+  const lines = [
+    {text: 'TypeError: Cannot read properties of undefined', cls: 'active'},
+    {text: '  at <span class="fn">Xade.Core.handler</span> <span class="file">(core/index.js:284)</span>'},
+    {text: '  at <span class="fn">Runtime.processRequest</span> <span class="file">(runtime.js:102)</span>'},
+    {text: '  at <span class="fn">middleware</span> <span class="file">(server/middleware.js:47)</span>'},
+    {text: '  at <span class="fn">Layer.handle</span> <span class="file">(router/layer.js:95)</span>'},
+    {text: '  at <span class="fn">next</span> <span class="file">(router/route.js:137)</span>'},
+    {text: '  at <span class="fn">Route.dispatch</span> <span class="file">(router/route.js:112)</span>'},
+    {text: '  at <span class="fn">Layer.handle</span> <span class="file">(router/layer.js:95)</span>'},
+    {text: '', cls: ''},
+    {text: 'CAUSED BY:', cls: 'active'},
+    {text: '  NullReferenceException in session context'},
+    {text: '  Module: xade.session.validator v2.4.1'},
+    {text: '  Snapshot dumped → /tmp/xade_crash_' + hex()},
+  ];
+
+  const stack = document.getElementById('stack');
+  lines.forEach((l, i) => {
+    const el = document.createElement('div');
+    el.className = 'stack-line' + (l.cls ? ' ' + l.cls : '');
+    el.innerHTML = l.text;
+    el.style.animationDelay = (0.9 + i * 0.06) + 's';
+    stack.appendChild(el);
+  });
+</script>
+</body>
+</html>

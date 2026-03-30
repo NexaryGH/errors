@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>503 — Service Unavailable · Xade</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a; --border: #1e1e1e;
+    --orange: #e8650a; --orange-dim: rgba(232,101,10,0.12); --orange-glow: rgba(232,101,10,0.35);
+    --text: #c8c8c8; --text-dim: #555;
+    --mono: 'Share Tech Mono', monospace; --sans: 'Rajdhani', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--mono); overflow: hidden; }
+  body::before { content: ''; position: fixed; inset: 0; background: repeating-linear-gradient(to bottom, transparent 0px, transparent 2px, rgba(0,0,0,0.18) 2px, rgba(0,0,0,0.18) 4px); pointer-events: none; z-index: 100; }
+  body::after { content: ''; position: fixed; inset: 0; background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.75) 100%); pointer-events: none; z-index: 99; }
+  .grid-bg { position: fixed; inset: 0; background-image: linear-gradient(rgba(232,101,10,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(232,101,10,0.03) 1px, transparent 1px); background-size: 40px 40px; z-index: 0; }
+
+  /* Pulsing maintenance ring */
+  .pulse-ring {
+    position: fixed;
+    right: 6vw; top: 50%; transform: translateY(-50%);
+    width: min(300px, 32vw);
+    aspect-ratio: 1;
+    display: flex; align-items: center; justify-content: center;
+    z-index: 5;
+    opacity: 0;
+    animation: fadeIn 1s ease 0.6s forwards;
+  }
+  .pr { position: absolute; border-radius: 50%; border: 1px solid rgba(232,101,10,0.2); animation: pulse 2.4s ease-out infinite; }
+  .pr:nth-child(1) { width: 100%; height: 100%; animation-delay: 0s; }
+  .pr:nth-child(2) { width: 75%; height: 75%; animation-delay: 0.6s; }
+  .pr:nth-child(3) { width: 50%; height: 50%; animation-delay: 1.2s; }
+  @keyframes pulse { 0%,100% { opacity: 0.2; transform: scale(1); } 50% { opacity: 0.6; transform: scale(1.04); } }
+
+  /* Center icon */
+  .pr-center {
+    position: relative; z-index: 2;
+    width: 80px; height: 80px;
+    border: 1px solid rgba(232,101,10,0.3);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(232,101,10,0.05);
+  }
+  .pr-center svg { width: 36px; height: 36px; }
+
+  /* Status indicators */
+  .status-board {
+    margin-top: 1.8rem;
+    display: flex; flex-direction: column; gap: 0.5rem;
+    max-width: 480px;
+    opacity: 0;
+    animation: fadeUp 0.55s ease 0.55s forwards;
+  }
+  .sb-row { display: flex; align-items: center; gap: 0.8rem; font-size: 0.7rem; padding: 0.4rem 0; border-bottom: 1px solid rgba(255,255,255,0.03); }
+  .sb-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .sb-dot.up { background: #2d6a2d; box-shadow: 0 0 6px #2d6a2d; }
+  .sb-dot.down { background: var(--orange); box-shadow: 0 0 6px var(--orange); animation: dotBlink 1s step-end infinite; }
+  .sb-dot.partial { background: #8a6500; }
+  @keyframes dotBlink { 50% { opacity: 0; } }
+  .sb-name { color: var(--text-dim); flex: 1; }
+  .sb-val { font-size: 0.62rem; letter-spacing: 0.08em; }
+  .sb-val.up { color: #4a9c4a; }
+  .sb-val.down { color: var(--orange); }
+  .sb-val.partial { color: #c49a00; }
+
+  /* Countdown */
+  .countdown {
+    margin-top: 1.4rem;
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    opacity: 0;
+    animation: fadeUp 0.55s ease 0.62s forwards;
+  }
+  .countdown .eta { color: var(--orange); font-size: 1.1rem; font-family: var(--sans); font-weight: 600; display: block; margin-top: 0.2rem; }
+
+  @keyframes fadeIn { to { opacity: 1; } }
+  .container { position: relative; z-index: 10; height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 0 8vw; max-width: 700px; margin: 0 auto; }
+  .tag { font-size: 0.7rem; color: var(--orange); letter-spacing: 0.25em; text-transform: uppercase; margin-bottom: 2rem; opacity: 0; animation: fadeUp 0.5s ease 0.1s forwards; }
+  .tag::before { content: '[ '; } .tag::after { content: ' ]'; }
+  .code { font-family: var(--sans); font-size: clamp(6rem, 16vw, 13rem); font-weight: 700; line-height: 0.85; color: transparent; -webkit-text-stroke: 2px var(--orange); letter-spacing: -0.04em; position: relative; opacity: 0; animation: fadeUp 0.55s ease 0.2s forwards; }
+  .code::after { content: attr(data-code); position: absolute; left: 4px; top: 4px; color: transparent; -webkit-text-stroke: 2px rgba(232,101,10,0.15); z-index: -1; }
+  .divider { width: 100%; max-width: 520px; height: 1px; background: linear-gradient(90deg, var(--orange) 0%, transparent 100%); margin: 1.8rem 0; opacity: 0; animation: fadeUp 0.55s ease 0.35s forwards; }
+  .title { font-family: var(--sans); font-size: clamp(1.1rem, 3vw, 1.6rem); font-weight: 600; color: #fff; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0; animation: fadeUp 0.55s ease 0.4s forwards; }
+  .desc { font-size: 0.8rem; color: var(--text-dim); line-height: 1.9; margin-top: 1rem; max-width: 480px; opacity: 0; animation: fadeUp 0.55s ease 0.5s forwards; }
+  .desc span { color: var(--orange); }
+  .actions { display: flex; gap: 1rem; margin-top: 2rem; flex-wrap: wrap; opacity: 0; animation: fadeUp 0.55s ease 0.72s forwards; }
+  .btn { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase; text-decoration: none; padding: 0.65rem 1.4rem; border: 1px solid var(--orange); color: var(--orange); background: transparent; cursor: pointer; transition: all 0.2s; clip-path: polygon(6px 0%, 100% 0%, calc(100% - 6px) 100%, 0% 100%); }
+  .btn:hover { background: var(--orange); color: #000; box-shadow: 0 0 18px var(--orange-glow); }
+  .btn.ghost { border-color: var(--border); color: var(--text-dim); }
+  .btn.ghost:hover { border-color: var(--text-dim); color: var(--text); background: transparent; box-shadow: none; }
+  .log { position: fixed; bottom: 2rem; left: 8vw; right: 8vw; font-size: 0.65rem; color: var(--text-dim); display: flex; gap: 2rem; justify-content: space-between; opacity: 0; animation: fadeUp 0.55s ease 0.85s forwards; z-index: 10; }
+  .log-item { display: flex; gap: 0.5rem; }
+  .log-item .key { color: var(--orange); }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+
+<div class="pulse-ring">
+  <div class="pr"></div>
+  <div class="pr"></div>
+  <div class="pr"></div>
+  <div class="pr-center">
+    <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- Wrench icon -->
+      <path d="M28 8C26.343 6.343 24 5.5 21.5 6L25 9.5L23 11.5L19.5 8C19 10.5 19.5 13 21.5 15C23.5 17 26 17.5 28.5 17L22 23.5L25 26.5L31.5 20C32 17.5 31 14 29 12L28 8Z" stroke="rgba(232,101,10,0.6)" stroke-width="1.2" stroke-linecap="round"/>
+      <path d="M8 29L20 17" stroke="rgba(232,101,10,0.4)" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="7" cy="29" r="2" fill="rgba(232,101,10,0.4)"/>
+    </svg>
+  </div>
+</div>
+
+<div class="container">
+  <div class="tag">Xade / error protocol</div>
+  <div class="code" data-code="503">503</div>
+  <div class="divider"></div>
+  <div class="title">Service Unavailable</div>
+  <div class="desc">
+    El servicio está temporalmente fuera de línea por mantenimiento.<br>
+    <span>Código:</span> ERR_SERVICE_DOWN &nbsp;|&nbsp; <span>Módulo:</span> Xade.Infra
+  </div>
+
+  <div class="status-board">
+    <div class="sb-row"><span class="sb-dot down"></span><span class="sb-name">Xade Core API</span><span class="sb-val down">MANTENIMIENTO</span></div>
+    <div class="sb-row"><span class="sb-dot partial"></span><span class="sb-name">Xade Gateway</span><span class="sb-val partial">DEGRADADO</span></div>
+    <div class="sb-row"><span class="sb-dot up"></span><span class="sb-name">Xade CDN</span><span class="sb-val up">OPERATIVO</span></div>
+    <div class="sb-row"><span class="sb-dot up"></span><span class="sb-name">Xade Auth</span><span class="sb-val up">OPERATIVO</span></div>
+  </div>
+
+  <div class="countdown">
+    TIEMPO ESTIMADO DE RESTAURACIÓN
+    <span class="eta" id="eta">Calculando...</span>
+  </div>
+
+  <div class="actions">
+    <a href="javascript:location.reload()" class="btn">↺ Reintentar</a>
+    <a href="/" class="btn ghost">Inicio</a>
+  </div>
+</div>
+
+<div class="log">
+  <div class="log-item"><span class="key">STATUS</span><span>503</span></div>
+  <div class="log-item"><span class="key">TIME</span><span id="ts"></span></div>
+  <div class="log-item"><span class="key">SVC</span><span>MAINTENANCE</span></div>
+  <div class="log-item"><span class="key">BUILD</span><span>XADE-2.4.1</span></div>
+</div>
+
+<script>
+  document.getElementById('ts').textContent = new Date().toISOString().replace('T',' ').slice(0,19);
+
+  // Fake countdown ~15 min from now
+  const target = new Date(Date.now() + 15 * 60 * 1000);
+  function updateEta() {
+    const diff = Math.max(0, target - Date.now());
+    const m = Math.floor(diff / 60000);
+    const s = Math.floor((diff % 60000) / 1000);
+    document.getElementById('eta').textContent =
+      diff === 0 ? 'Restaurando...' : `~${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')} min`;
+  }
+  updateEta();
+  setInterval(updateEta, 1000);
+</script>
+</body>
+</html>

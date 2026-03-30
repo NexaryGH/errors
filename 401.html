@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>401 — Unauthorized · Xade</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111111;
+    --border: #1e1e1e;
+    --orange: #e8650a;
+    --orange-dim: rgba(232,101,10,0.12);
+    --orange-glow: rgba(232,101,10,0.35);
+    --text: #c8c8c8;
+    --text-dim: #555;
+    --mono: 'Share Tech Mono', monospace;
+    --sans: 'Rajdhani', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--mono); overflow: hidden; }
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background: repeating-linear-gradient(to bottom, transparent 0px, transparent 2px, rgba(0,0,0,0.18) 2px, rgba(0,0,0,0.18) 4px);
+    pointer-events: none; z-index: 100;
+  }
+  body::after {
+    content: '';
+    position: fixed; inset: 0;
+    background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.75) 100%);
+    pointer-events: none; z-index: 99;
+  }
+  .grid-bg {
+    position: fixed; inset: 0;
+    background-image: linear-gradient(rgba(232,101,10,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(232,101,10,0.03) 1px, transparent 1px);
+    background-size: 40px 40px; z-index: 0;
+  }
+
+  /* Auth-specific: lock icon pulse */
+  .lock-ring {
+    position: fixed;
+    right: 8vw; top: 50%;
+    transform: translateY(-50%);
+    width: min(320px, 38vw);
+    aspect-ratio: 1;
+    display: flex; align-items: center; justify-content: center;
+    z-index: 5;
+    opacity: 0;
+    animation: fadeIn 1s ease 0.6s forwards;
+  }
+  .lock-ring svg { width: 100%; height: 100%; }
+  .ring1 { animation: rotate 12s linear infinite; transform-origin: center; }
+  .ring2 { animation: rotate 8s linear infinite reverse; transform-origin: center; }
+
+  @keyframes rotate { to { transform: rotate(360deg); } }
+  @keyframes fadeIn { to { opacity: 1; } }
+
+  .container {
+    position: relative; z-index: 10;
+    height: 100vh;
+    display: flex; flex-direction: column;
+    justify-content: center; align-items: flex-start;
+    padding: 0 8vw; max-width: 700px; margin: 0 auto;
+  }
+  .tag { font-size: 0.7rem; color: var(--orange); letter-spacing: 0.25em; text-transform: uppercase; margin-bottom: 2rem; opacity: 0; animation: fadeUp 0.5s ease 0.1s forwards; }
+  .tag::before { content: '[ '; } .tag::after { content: ' ]'; }
+  .code { font-family: var(--sans); font-size: clamp(6rem, 16vw, 13rem); font-weight: 700; line-height: 0.85; color: transparent; -webkit-text-stroke: 2px var(--orange); letter-spacing: -0.04em; position: relative; opacity: 0; animation: fadeUp 0.55s ease 0.2s forwards; }
+  .code::after { content: attr(data-code); position: absolute; left: 4px; top: 4px; color: transparent; -webkit-text-stroke: 2px rgba(232,101,10,0.15); z-index: -1; }
+  .divider { width: 100%; max-width: 520px; height: 1px; background: linear-gradient(90deg, var(--orange) 0%, transparent 100%); margin: 1.8rem 0; opacity: 0; animation: fadeUp 0.55s ease 0.35s forwards; }
+  .title { font-family: var(--sans); font-size: clamp(1.1rem, 3vw, 1.6rem); font-weight: 600; color: #fff; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0; animation: fadeUp 0.55s ease 0.4s forwards; }
+  .desc { font-size: 0.8rem; color: var(--text-dim); line-height: 1.9; margin-top: 1rem; max-width: 480px; opacity: 0; animation: fadeUp 0.55s ease 0.5s forwards; }
+  .desc span { color: var(--orange); }
+
+  /* Auth prompt block */
+  .auth-box {
+    margin-top: 2rem;
+    border: 1px solid var(--border);
+    background: var(--orange-dim);
+    padding: 1rem 1.4rem;
+    font-size: 0.72rem;
+    max-width: 480px;
+    clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+    opacity: 0;
+    animation: fadeUp 0.55s ease 0.58s forwards;
+  }
+  .auth-box .prompt-line { color: var(--text-dim); margin-bottom: 0.3rem; }
+  .auth-box .prompt-line::before { content: '> '; color: var(--orange); }
+  .auth-box .denied { color: var(--orange); letter-spacing: 0.1em; }
+
+  .actions { display: flex; gap: 1rem; margin-top: 2rem; flex-wrap: wrap; opacity: 0; animation: fadeUp 0.55s ease 0.65s forwards; }
+  .btn { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase; text-decoration: none; padding: 0.65rem 1.4rem; border: 1px solid var(--orange); color: var(--orange); background: transparent; cursor: pointer; transition: all 0.2s; clip-path: polygon(6px 0%, 100% 0%, calc(100% - 6px) 100%, 0% 100%); }
+  .btn:hover { background: var(--orange); color: #000; box-shadow: 0 0 18px var(--orange-glow); }
+  .btn.ghost { border-color: var(--border); color: var(--text-dim); }
+  .btn.ghost:hover { border-color: var(--text-dim); color: var(--text); background: transparent; box-shadow: none; }
+  .log { position: fixed; bottom: 2rem; left: 8vw; right: 8vw; font-size: 0.65rem; color: var(--text-dim); display: flex; gap: 2rem; justify-content: space-between; opacity: 0; animation: fadeUp 0.55s ease 0.8s forwards; z-index: 10; }
+  .log-item { display: flex; gap: 0.5rem; }
+  .log-item .key { color: var(--orange); }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+  .cursor { display: inline-block; width: 8px; height: 1em; background: var(--orange); vertical-align: middle; margin-left: 4px; animation: blink 1s step-end infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+
+<!-- Decorative lock graphic -->
+<div class="lock-ring">
+  <svg viewBox="0 0 300 300" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <g class="ring1">
+      <circle cx="150" cy="150" r="130" stroke="rgba(232,101,10,0.08)" stroke-width="1"/>
+      <circle cx="150" cy="150" r="130" stroke="rgba(232,101,10,0.25)" stroke-width="1" stroke-dasharray="8 18" stroke-linecap="round"/>
+    </g>
+    <g class="ring2">
+      <circle cx="150" cy="150" r="108" stroke="rgba(232,101,10,0.05)" stroke-width="1"/>
+      <circle cx="150" cy="150" r="108" stroke="rgba(232,101,10,0.18)" stroke-width="1" stroke-dasharray="4 14" stroke-linecap="round"/>
+    </g>
+    <!-- Lock body -->
+    <rect x="112" y="148" width="76" height="60" rx="4" fill="rgba(232,101,10,0.07)" stroke="rgba(232,101,10,0.4)" stroke-width="1.5"/>
+    <!-- Lock shackle -->
+    <path d="M126 148V128C126 111.431 174 111.431 174 128V148" stroke="rgba(232,101,10,0.4)" stroke-width="1.5" fill="none"/>
+    <!-- Keyhole -->
+    <circle cx="150" cy="172" r="8" fill="rgba(232,101,10,0.3)"/>
+    <rect x="147" y="178" width="6" height="12" rx="2" fill="rgba(232,101,10,0.3)"/>
+    <!-- Corner marks -->
+    <path d="M40 40 L60 40 L60 60" stroke="rgba(232,101,10,0.3)" stroke-width="1"/>
+    <path d="M260 40 L240 40 L240 60" stroke="rgba(232,101,10,0.3)" stroke-width="1"/>
+    <path d="M40 260 L60 260 L60 240" stroke="rgba(232,101,10,0.3)" stroke-width="1"/>
+    <path d="M260 260 L240 260 L240 240" stroke="rgba(232,101,10,0.3)" stroke-width="1"/>
+  </svg>
+</div>
+
+<div class="container">
+  <div class="tag">Xade / error protocol</div>
+  <div class="code" data-code="401">401</div>
+  <div class="divider"></div>
+  <div class="title">Unauthorized</div>
+  <div class="desc">
+    Acceso denegado. Se requieren credenciales válidas para continuar.<br>
+    <span>Código:</span> ERR_AUTH_REQUIRED &nbsp;|&nbsp; <span>Módulo:</span> Xade.Auth
+  </div>
+  <div class="auth-box">
+    <div class="prompt-line">Verificando token de acceso...</div>
+    <div class="prompt-line">Validando sesión activa...</div>
+    <div class="denied">✕ ACCESO DENEGADO — Autenticación requerida<span class="cursor"></span></div>
+  </div>
+  <div class="actions">
+    <a href="/login" class="btn">Iniciar Sesión</a>
+    <a href="/" class="btn ghost">Inicio</a>
+  </div>
+</div>
+
+<div class="log">
+  <div class="log-item"><span class="key">STATUS</span><span>401</span></div>
+  <div class="log-item"><span class="key">TIME</span><span id="ts"></span></div>
+  <div class="log-item"><span class="key">AUTH</span><span>NONE</span></div>
+  <div class="log-item"><span class="key">BUILD</span><span>XADE-2.4.1</span></div>
+</div>
+<script>document.getElementById('ts').textContent = new Date().toISOString().replace('T',' ').slice(0,19);</script>
+</body>
+</html>

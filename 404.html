@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>404 — Not Found · Xade</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a; --border: #1e1e1e;
+    --orange: #e8650a; --orange-dim: rgba(232,101,10,0.12); --orange-glow: rgba(232,101,10,0.35);
+    --text: #c8c8c8; --text-dim: #555;
+    --mono: 'Share Tech Mono', monospace; --sans: 'Rajdhani', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--mono); overflow: hidden; }
+  body::before { content: ''; position: fixed; inset: 0; background: repeating-linear-gradient(to bottom, transparent 0px, transparent 2px, rgba(0,0,0,0.18) 2px, rgba(0,0,0,0.18) 4px); pointer-events: none; z-index: 100; }
+  body::after { content: ''; position: fixed; inset: 0; background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.75) 100%); pointer-events: none; z-index: 99; }
+  .grid-bg { position: fixed; inset: 0; background-image: linear-gradient(rgba(232,101,10,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(232,101,10,0.03) 1px, transparent 1px); background-size: 40px 40px; z-index: 0; }
+
+  /* Floating particles */
+  .particles { position: fixed; inset: 0; z-index: 3; pointer-events: none; }
+  .p { position: absolute; width: 2px; height: 2px; background: var(--orange); border-radius: 50%; animation: drift linear infinite; opacity: 0; }
+  @keyframes drift {
+    0%   { transform: translateY(100vh) translateX(0); opacity: 0; }
+    10%  { opacity: 0.6; }
+    90%  { opacity: 0.2; }
+    100% { transform: translateY(-20px) translateX(var(--dx, 20px)); opacity: 0; }
+  }
+
+  /* Glitch on the big number */
+  .code {
+    font-family: var(--sans);
+    font-size: clamp(6rem, 16vw, 13rem);
+    font-weight: 700; line-height: 0.85;
+    color: transparent;
+    -webkit-text-stroke: 2px var(--orange);
+    letter-spacing: -0.04em;
+    position: relative;
+    opacity: 0;
+    animation: fadeUp 0.55s ease 0.2s forwards;
+  }
+  .code::before, .code::after {
+    content: attr(data-code);
+    position: absolute; left: 0; top: 0;
+    color: transparent;
+    -webkit-text-stroke: 2px var(--orange);
+    animation: glitch404 5s infinite;
+    opacity: 0;
+  }
+  .code::before { animation-delay: 0.1s; clip-path: inset(0 0 60% 0); }
+  .code::after  { animation-delay: 0.2s; clip-path: inset(60% 0 0 0); }
+
+  @keyframes glitch404 {
+    0%,92%,100% { opacity: 0; transform: none; }
+    93% { opacity: 1; transform: translateX(-6px); filter: hue-rotate(20deg); }
+    94% { opacity: 1; transform: translateX(6px); }
+    95% { opacity: 0; }
+  }
+
+  .container { position: relative; z-index: 10; height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 0 8vw; max-width: 700px; margin: 0 auto; }
+  .tag { font-size: 0.7rem; color: var(--orange); letter-spacing: 0.25em; text-transform: uppercase; margin-bottom: 2rem; opacity: 0; animation: fadeUp 0.5s ease 0.1s forwards; }
+  .tag::before { content: '[ '; } .tag::after { content: ' ]'; }
+  .divider { width: 100%; max-width: 520px; height: 1px; background: linear-gradient(90deg, var(--orange) 0%, transparent 100%); margin: 1.8rem 0; opacity: 0; animation: fadeUp 0.55s ease 0.35s forwards; }
+  .title { font-family: var(--sans); font-size: clamp(1.1rem, 3vw, 1.6rem); font-weight: 600; color: #fff; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0; animation: fadeUp 0.55s ease 0.4s forwards; }
+  .desc { font-size: 0.8rem; color: var(--text-dim); line-height: 1.9; margin-top: 1rem; max-width: 480px; opacity: 0; animation: fadeUp 0.55s ease 0.5s forwards; }
+  .desc span { color: var(--orange); }
+
+  /* Path display */
+  .path-box {
+    margin-top: 1.6rem;
+    padding: 0.8rem 1.2rem;
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--orange);
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    max-width: 480px;
+    opacity: 0;
+    animation: fadeUp 0.55s ease 0.55s forwards;
+  }
+  .path-box .path-label { color: var(--orange); margin-bottom: 0.3rem; font-size: 0.6rem; letter-spacing: 0.2em; }
+  .path-box .path-val { color: var(--text); word-break: break-all; }
+
+  /* Search bar */
+  .search-wrap {
+    margin-top: 1.5rem;
+    display: flex; gap: 0;
+    max-width: 480px; width: 100%;
+    opacity: 0;
+    animation: fadeUp 0.55s ease 0.6s forwards;
+  }
+  .search-input {
+    flex: 1;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+    border-right: none;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    padding: 0.65rem 1rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .search-input:focus { border-color: var(--orange); }
+  .search-input::placeholder { color: var(--text-dim); }
+  .search-btn { background: var(--orange); border: none; color: #000; font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.15em; padding: 0 1.2rem; cursor: pointer; text-transform: uppercase; transition: opacity 0.2s; }
+  .search-btn:hover { opacity: 0.85; }
+
+  .actions { display: flex; gap: 1rem; margin-top: 1.5rem; flex-wrap: wrap; opacity: 0; animation: fadeUp 0.55s ease 0.7s forwards; }
+  .btn { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase; text-decoration: none; padding: 0.65rem 1.4rem; border: 1px solid var(--orange); color: var(--orange); background: transparent; cursor: pointer; transition: all 0.2s; clip-path: polygon(6px 0%, 100% 0%, calc(100% - 6px) 100%, 0% 100%); }
+  .btn:hover { background: var(--orange); color: #000; box-shadow: 0 0 18px var(--orange-glow); }
+  .btn.ghost { border-color: var(--border); color: var(--text-dim); }
+  .btn.ghost:hover { border-color: var(--text-dim); color: var(--text); background: transparent; box-shadow: none; }
+  .log { position: fixed; bottom: 2rem; left: 8vw; right: 8vw; font-size: 0.65rem; color: var(--text-dim); display: flex; gap: 2rem; justify-content: space-between; opacity: 0; animation: fadeUp 0.55s ease 0.85s forwards; z-index: 10; }
+  .log-item { display: flex; gap: 0.5rem; }
+  .log-item .key { color: var(--orange); }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+  .cursor { display: inline-block; width: 8px; height: 1em; background: var(--orange); vertical-align: middle; margin-left: 4px; animation: blink 1s step-end infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+<div class="particles" id="particles"></div>
+
+<div class="container">
+  <div class="tag">Xade / error protocol</div>
+  <div class="code" data-code="404">404</div>
+  <div class="divider"></div>
+  <div class="title">Not Found</div>
+  <div class="desc">
+    El recurso solicitado no existe o fue movido permanentemente.<br>
+    <span>Código:</span> ERR_NOT_FOUND &nbsp;|&nbsp; <span>Módulo:</span> Xade.Router
+  </div>
+
+  <div class="path-box">
+    <div class="path-label">RUTA SOLICITADA</div>
+    <div class="path-val" id="path-display">/desconocida<span class="cursor"></span></div>
+  </div>
+
+  <div class="search-wrap">
+    <input class="search-input" type="text" placeholder="Buscar en Xade...">
+    <button class="search-btn">Buscar</button>
+  </div>
+
+  <div class="actions">
+    <a href="javascript:history.back()" class="btn">← Volver</a>
+    <a href="/" class="btn ghost">Inicio</a>
+  </div>
+</div>
+
+<div class="log">
+  <div class="log-item"><span class="key">STATUS</span><span>404</span></div>
+  <div class="log-item"><span class="key">TIME</span><span id="ts"></span></div>
+  <div class="log-item"><span class="key">ROUTE</span><span>MISSING</span></div>
+  <div class="log-item"><span class="key">BUILD</span><span>XADE-2.4.1</span></div>
+</div>
+
+<script>
+  document.getElementById('ts').textContent = new Date().toISOString().replace('T',' ').slice(0,19);
+
+  // Show actual path
+  const p = document.getElementById('path-display');
+  const loc = window.location.pathname || '/desconocida';
+  p.innerHTML = loc + '<span class="cursor"></span>';
+
+  // Particles
+  const wrap = document.getElementById('particles');
+  for (let i = 0; i < 18; i++) {
+    const d = document.createElement('div');
+    d.className = 'p';
+    d.style.left = Math.random() * 100 + '%';
+    d.style.setProperty('--dx', (Math.random() * 60 - 30) + 'px');
+    d.style.animationDuration = (6 + Math.random() * 10) + 's';
+    d.style.animationDelay = (Math.random() * 8) + 's';
+    wrap.appendChild(d);
+  }
+</script>
+</body>
+</html>
